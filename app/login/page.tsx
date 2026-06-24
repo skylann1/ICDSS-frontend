@@ -1,14 +1,15 @@
 "use client"
 
 import React, { useState } from 'react'
-import { motion } from 'framer-motion'
-import { BrainCircuit, Mail, Lock, ArrowRight, Loader2 } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { BrainCircuit, Mail, Lock, ArrowRight, Loader2, User } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [fullName, setFullName] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isRegistering, setIsRegistering] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,17 +27,18 @@ export default function LoginPage() {
           options: {
             emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
             data: {
-              full_name: email.split('@')[0],
+              full_name: fullName || email.split('@')[0],
               role: 'siswa'
             }
           },
         })
         if (signUpError) throw signUpError
         
-        if (data?.session) {
+        // Buat profil ke tabel 'profiles' terlepas dari apakah session langsung aktif atau butuh verifikasi email
+        if (data?.user) {
           const { error: profileError } = await supabase.from('profiles').upsert({
-            id: data.user?.id,
-            full_name: email.split('@')[0],
+            id: data.user.id,
+            full_name: fullName || email.split('@')[0],
             role: 'siswa',
             is_academic_completed: false,
             is_riasec_completed: false,
@@ -45,9 +47,13 @@ export default function LoginPage() {
             bio_score: 0.0
           })
           if (profileError) console.error("Error creating profile:", profileError)
+        }
+
+        if (data?.session) {
           window.location.href = '/dashboard'
         } else {
-          alert("Cek email Anda untuk konfirmasi pendaftaran!")
+          alert("Pendaftaran berhasil! Silakan langsung Sign In (Jika tidak bisa Sign In, pastikan setting 'Confirm Email' di Supabase dimatikan).")
+          setIsRegistering(false) // Otomatis pindah ke mode login
         }
       } else {
         const { data: authData, error: signInError } = await supabase.auth.signInWithPassword({
@@ -95,6 +101,30 @@ export default function LoginPage() {
               {error}
             </div>
           )}
+
+          <AnimatePresence>
+            {isRegistering && (
+              <motion.div 
+                initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                animate={{ opacity: 1, height: 'auto', marginBottom: 24 }}
+                exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                className="space-y-2 overflow-hidden"
+              >
+                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Nama Lengkap</label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
+                  <input 
+                    type="text" 
+                    required={isRegistering}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-4 py-4 text-sm focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
+                    placeholder="Masukkan nama lengkap"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           <div className="space-y-2">
             <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Email Address</label>
