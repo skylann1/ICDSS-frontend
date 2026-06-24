@@ -19,6 +19,24 @@ export default function AssessmentRoom() {
     if (isCapturing && timer > 0) {
       interval = setInterval(async () => {
         try {
+          if (process.env.NEXT_PUBLIC_USE_MOCK_API === 'true') {
+            const mockStatus = {
+              status: "success",
+              prediction: { probability: 60 + Math.random() * 30, label: "Antusias" },
+              signal_metrics: { quality: "high" }
+            };
+            setStatus(mockStatus);
+            setData(prev => {
+              const newData = [...prev, { 
+                time: new Date().toLocaleTimeString(), 
+                val: mockStatus.prediction.probability,
+                label: mockStatus.prediction.label 
+              }]
+              return newData.slice(-30) // Keep last 30 points
+            });
+            return;
+          }
+
           const res = await fetch("http://localhost:8000/api/status")
           const json = await res.json()
           setStatus(json)

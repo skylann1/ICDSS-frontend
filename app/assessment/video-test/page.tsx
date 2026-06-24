@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Play, Activity, CheckCircle2, Loader2, Sparkles, Zap, Brain, Heart, AlertCircle } from 'lucide-react'
+import { Play, Activity, CheckCircle2, Loader2, Sparkles, Zap, Brain, Heart, AlertCircle, Lock } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { LineChart, Line, ResponsiveContainer, YAxis } from 'recharts'
 
@@ -77,6 +77,19 @@ export default function BiosensorVideoTest() {
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
+        if (process.env.NEXT_PUBLIC_USE_MOCK_API === 'true') {
+          // Mock data generation
+          const mockVal = 40 + Math.random() * 20;
+          setSensorData(prev => {
+            const newPoints = [...prev, { value: mockVal }];
+            return newPoints.slice(-100);
+          });
+          setPrediction({ label: 'Antusias', probability: 75 + Math.random() * 10 });
+          setBpm(Math.floor(70 + Math.random() * 10));
+          setSensorQuality('high');
+          return;
+        }
+
         const res = await fetch('http://localhost:8000/api/status')
         const data = await res.json()
         
@@ -103,7 +116,9 @@ export default function BiosensorVideoTest() {
 
   const handleStart = async () => {
     try {
-      await fetch(`http://localhost:8000/api/sensor/start-recording?category=${currentVideo.id}`, { method: 'POST' })
+      if (process.env.NEXT_PUBLIC_USE_MOCK_API !== 'true') {
+        await fetch(`http://localhost:8000/api/sensor/start-recording?category=${currentVideo.id}`, { method: 'POST' })
+      }
       setIsPlaying(true)
       setIsRecording(true)
       videoRef.current?.play()
@@ -123,7 +138,7 @@ export default function BiosensorVideoTest() {
       videoRef.current?.pause()
       
       const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
+      if (user && process.env.NEXT_PUBLIC_USE_MOCK_API !== 'true') {
         await fetch(`http://localhost:8000/api/sensor/stop-recording?user_id=${user.id}`, { method: 'POST' })
       }
       setIsRecording(false)

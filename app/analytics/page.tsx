@@ -21,21 +21,29 @@ export default function AnalyticsDashboard() {
 
           let acadRecs = [];
           try {
-            // Trigger AHP Calculation via Backend
-            const res = await fetch("http://localhost:8000/api/academic/relevance", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                subjects: [
-                  { name: "Matematika", grade: 90, kkm: 75 },
-                  { name: "Fisika", grade: 85, kkm: 75 }
-                ] // In a real app, these are fetched from assessment_results or state
-              })
-            })
-            if (res.ok) {
-               acadRecs = await res.json()
+            if (process.env.NEXT_PUBLIC_USE_MOCK_API === 'true') {
+              acadRecs = [
+                { major: "Computer Science", academic_score: 0.92 },
+                { major: "Information Systems", academic_score: 0.85 },
+                { major: "Data Science", academic_score: 0.88 }
+              ]
             } else {
-               throw new Error("Backend non-200 response")
+              // Trigger AHP Calculation via Backend
+              const res = await fetch("http://localhost:8000/api/academic/relevance", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  subjects: [
+                    { name: "Matematika", grade: 90, kkm: 75 },
+                    { name: "Fisika", grade: 85, kkm: 75 }
+                  ] // In a real app, these are fetched from assessment_results or state
+                })
+              })
+              if (res.ok) {
+                 acadRecs = await res.json()
+              } else {
+                 throw new Error("Backend non-200 response")
+              }
             }
           } catch (fetchError) {
             console.warn("Backend unavailable, using dummy AHP data:", fetchError)

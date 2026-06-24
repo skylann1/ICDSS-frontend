@@ -54,6 +54,37 @@ export const ChatInterface = ({ profile }: { profile: any }) => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error("Not authenticated")
 
+      if (process.env.NEXT_PUBLIC_USE_MOCK_API === 'true') {
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: userMsg,
+              context: isCompleted ? "FULL_DATA" : "LIMITED_DATA"
+            })
+          });
+          const data = await res.json();
+          if (data.error) {
+            setMessages(prev => [...prev, { 
+              role: 'assistant', 
+              text: `⚠️ Maaf, terjadi kesalahan: ${data.error} ${data.details ? '(' + data.details + ')' : ''}` 
+            }]);
+          } else {
+            setMessages(prev => [...prev, { role: 'assistant', text: data.answer }]);
+          }
+        } catch (error: any) {
+          console.error("Gemini Error:", error);
+          setMessages(prev => [...prev, { 
+            role: 'assistant', 
+            text: `⚠️ Maaf, gagal menyambung ke server internal: ${error.message}` 
+          }]);
+        } finally {
+          setIsLoading(false);
+        }
+        return;
+      }
+
       // In a real app, this would hit your Python backend
       // We simulate the response here for robustness
       const res = await fetch("http://localhost:8000/api/chat/ask", {
